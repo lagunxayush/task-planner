@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Task Planner (threshold-based)</title>
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --border: #243041;
+        --good: #22c55e;
+        --warn: #f59e0b;
+        --bad: #ef4444;
+        --info: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial;
+        color: var(--text);
+        background:
+          radial-gradient(
+            1000px 520px at 20% -10%,
+            #1d2a53 0%,
+            transparent 60%
+          ),
+          radial-gradient(900px 520px at 80% 0%, #1d4d4a 0%, transparent 60%),
+          var(--bg);
+      }
+      header {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 18px 16px 6px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      header p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        line-height: 1.35;
+        max-width: 920px;
+      }
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 12px 16px 26px;
+        display: grid;
+        grid-template-columns: 420px 1fr;
+        gap: 14px;
+      }
+      @media (max-width: 980px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.03),
+          rgba(255, 255, 255, 0.01)
+        );
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #f3f4f6;
+      }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      input,
+      select,
+      textarea,
+      button {
+        width: 100%;
+        padding: 10px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(15, 23, 42, 0.55);
+        color: var(--text);
+        outline: none;
+      }
+      textarea {
+        min-height: 70px;
+        resize: vertical;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .btnrow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      button {
+        cursor: pointer;
+        background: linear-gradient(
+          180deg,
+          rgba(56, 189, 248, 0.14),
+          rgba(56, 189, 248, 0.08)
+        );
+      }
+      button.secondary {
+        background: rgba(255, 255, 255, 0.04);
+      }
+      button.danger {
+        background: rgba(239, 68, 68, 0.14);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 12px 0;
+      }
+      .topbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(11, 18, 32, 0.7);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .chip strong {
+        color: var(--text);
+        font-weight: 900;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      @media (max-width: 980px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+      }
+      .list {
+        display: grid;
+        gap: 10px;
+      }
+      .task {
+        border: 1px solid var(--border);
+        background: rgba(17, 24, 39, 0.6);
+        border-radius: 14px;
+        padding: 12px;
+      }
+      .task .head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .title {
+        font-weight: 900;
+        line-height: 1.25;
+      }
+      .meta {
+        margin-top: 6px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tag {
+        font-size: 11px;
+        color: #cbd5e1;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.45);
+        padding: 4px 8px;
+        border-radius: 999px;
+      }
+      .tag.good {
+        border-color: rgba(34, 197, 94, 0.45);
+        color: rgba(34, 197, 94, 0.9);
+      }
+      .tag.warn {
+        border-color: rgba(245, 158, 11, 0.45);
+        color: rgba(245, 158, 11, 0.95);
+      }
+      .tag.bad {
+        border-color: rgba(239, 68, 68, 0.45);
+        color: rgba(239, 68, 68, 0.95);
+      }
+      .tag.info {
+        border-color: rgba(56, 189, 248, 0.45);
+        color: rgba(56, 189, 248, 0.95);
+      }
+      .desc {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+      }
+      .actions {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+      }
+      .actions button {
+        padding: 9px 10px;
+        font-size: 12px;
+      }
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .plan {
+        display: grid;
+        gap: 12px;
+      }
+      .bucket h3 {
+        margin: 0 0 8px;
+        font-size: 13px;
+      }
+      .bucket .hint {
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .items {
+        display: grid;
+        gap: 8px;
+      }
+      .mini {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.35);
+        padding: 10px;
+      }
+      .mini .t {
+        font-weight: 800;
+      }
+      .mini .m {
+        margin-top: 6px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .kpi {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .kpi .box {
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.35);
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .kpi .n {
+        font-size: 18px;
+        font-weight: 900;
+      }
+      .kpi .l {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .footer {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 16px 22px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .help {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px;
+        background: rgba(2, 6, 23, 0.28);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .help b {
+        color: var(--text);
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>Task Planner (threshold-based)</h1>
+      <p>
+        Rate tasks by how likely you are to actually start and carry them today.
+        The plan will pick a tight set, and push the rest out.
+      </p>
+    </header>
+
+    <div class="wrap">
+      <!-- Left: Form -->
+      <div class="card">
+        <h2>Add / Edit Task</h2>
+
+        <label>Title</label>
+        <input
+          id="title"
+          placeholder="e.g., Follow up 5 leads / Publish reel / Fix booking form bug"
+        />
+
+        <label>Description (optional)</label>
+        <textarea
+          id="desc"
+          placeholder="What is true when this task is done?"
+        ></textarea>
+
+        <div class="row">
+          <div>
+            <label>Project</label>
+            <select id="project">
+              <option value="AlocaSpace">AlocaSpace</option>
+              <option value="Duiverse">Duiverse</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </div>
+          <div>
+            <label>Type</label>
+            <select id="type">
+              <option value="Market-facing">Market-facing</option>
+              <option value="Delivery">Delivery</option>
+              <option value="Ops/System">Ops/System</option>
+              <option value="Learning">Learning</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Deadline</label>
+            <input id="deadline" type="date" />
+          </div>
+          <div>
+            <label>Dependencies</label>
+            <select id="deps">
+              <option value="None" selected>None</option>
+              <option value="Waiting">Waiting on someone</option>
+              <option value="Blocked">Blocked (needs input/asset)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>Start Probability Inputs (1–5)</h2>
+
+        <div class="help">
+          Quick rule: if a task keeps slipping, don’t lie. Lower the ratings.
+          Then rewrite the task until it becomes startable.
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Purpose fit (1–5)</label>
+            <select id="purpose">
+              <option>5</option>
+              <option>4</option>
+              <option selected>3</option>
+              <option>2</option>
+              <option>1</option>
+            </select>
+          </div>
+          <div>
+            <label>Easy to start (1–5)</label>
+            <select id="startEasy">
+              <option>5</option>
+              <option selected>4</option>
+              <option>3</option>
+              <option>2</option>
+              <option>1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Connected to current work (1–5)</label>
+            <select id="connected">
+              <option>5</option>
+              <option selected>4</option>
+              <option>3</option>
+              <option>2</option>
+              <option>1</option>
+            </select>
+          </div>
+          <div>
+            <label>Can I finish the first step in 30 minutes? (1–5)</label>
+            <select id="smallStep">
+              <option>5</option>
+              <option selected>4</option>
+              <option>3</option>
+              <option>2</option>
+              <option>1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>How heavy does this feel? (1–5)</label>
+            <select id="friction">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+            </select>
+          </div>
+          <div>
+            <label>Revenue link</label>
+            <select id="revenue">
+              <option value="Direct">Direct (invoice/booking)</option>
+              <option value="Indirect" selected>
+                Indirect (pipeline/product)
+              </option>
+              <option value="None">None</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btnrow">
+          <button id="saveBtn">Save Task</button>
+          <button id="resetBtn" class="secondary">Reset Form</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>Planner Controls</h2>
+        <div class="row">
+          <div>
+            <label>Today mode</label>
+            <select id="focus">
+              <option value="Balanced" selected>Balanced</option>
+              <option value="Cash">Cash first</option>
+              <option value="Growth">Growth first</option>
+              <option value="Systems">Systems first</option>
+            </select>
+          </div>
+          <div>
+            <label>Deep work hours</label>
+            <select id="hours">
+              <option value="2">2h</option>
+              <option value="3" selected>3h</option>
+              <option value="4">4h</option>
+              <option value="5">5h</option>
+              <option value="6">6h</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btnrow">
+          <button id="planBtn">Generate Today’s Plan</button>
+          <button id="wipeBtn" class="danger">Wipe All Data</button>
+        </div>
+
+        <p class="small" style="margin-top: 10px">
+          Everything is stored locally in your browser (localStorage).
+        </p>
+      </div>
+
+      <!-- Right: Plan + Backlog -->
+      <div class="card">
+        <div class="topbar">
+          <div class="chips">
+            <span class="chip"><strong id="countAll">0</strong> tasks</span>
+            <span class="chip"
+              ><strong id="countMF">0</strong> market-facing</span
+            >
+            <span class="chip"><strong id="countDue">0</strong> due soon</span>
+          </div>
+
+          <div class="chips">
+            <select id="filterProject" class="chip" style="padding: 8px 10px">
+              <option value="All" selected>All projects</option>
+              <option value="AlocaSpace">AlocaSpace</option>
+              <option value="Duiverse">Duiverse</option>
+              <option value="Personal">Personal</option>
+            </select>
+            <select id="filterStatus" class="chip" style="padding: 8px 10px">
+              <option value="Open" selected>Open</option>
+              <option value="Done">Done</option>
+              <option value="Dropped">Dropped</option>
+              <option value="All">All</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <h2>Today’s Plan</h2>
+            <div id="plan" class="plan">
+              <div class="small">
+                Hit Generate Today’s Plan to get your priority list.
+              </div>
+            </div>
+
+            <div class="kpi">
+              <div class="box">
+                <div class="n" id="kpiTop">0</div>
+                <div class="l">picked for today</div>
+              </div>
+              <div class="box">
+                <div class="n" id="kpiDrop">0</div>
+                <div class="l">not-to-do</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2>Task Backlog</h2>
+            <div id="list" class="list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      If a task keeps landing in “not-to-do,” treat it as a structuring problem.
+      Rewrite it into a smaller, easier first step.
+    </div>
+
+    <script>
+      // ---------------- Storage ----------------
+      const KEY = "task_planner_threshold_v1";
+      const uid = () =>
+        Math.random().toString(16).slice(2) + Date.now().toString(16);
+      let tasks = load();
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+      function save() {
+        localStorage.setItem(KEY, JSON.stringify(tasks));
+        render();
+      }
+
+      // ---------------- Helpers ----------------
+      function todayISO() {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d.toISOString().slice(0, 10);
+      }
+      function daysUntil(dateISO) {
+        if (!dateISO) return Infinity;
+        const t0 = new Date(todayISO());
+        const t1 = new Date(dateISO);
+        t0.setHours(0, 0, 0, 0);
+        t1.setHours(0, 0, 0, 0);
+        return Math.round((t1 - t0) / (1000 * 60 * 60 * 24));
+      }
+      function clamp(n, a, b) {
+        return Math.max(a, Math.min(b, n));
+      }
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      // ---------------- Scoring ----------------
+      // Ranks tasks by likelihood of starting + carrying today.
+      function weightsForFocus(focus) {
+        const w = {
+          purpose: 1.6,
+          startEasy: 1.2,
+          connected: 1.1,
+          smallStep: 1.3,
+          friction: 1.4,
+          deadline: 0.9,
+          revenue: 0.6,
+          blocked: 1.2,
+        };
+
+        if (focus === "Cash") {
+          w.revenue = 1.0;
+          w.deadline = 1.0;
+        } else if (focus === "Growth") {
+          w.purpose = 1.75;
+          w.connected = 1.2;
+          w.deadline = 0.85;
+          w.revenue = 0.7;
+        } else if (focus === "Systems") {
+          w.smallStep = 1.45;
+          w.friction = 1.55;
+          w.revenue = 0.45;
+        }
+        return w;
+      }
+
+      function deadlinePressure(deadlineISO) {
+        const du = daysUntil(deadlineISO);
+        if (du === Infinity) return 0;
+        if (du <= 0) return 5;
+        if (du === 1) return 4;
+        if (du <= 3) return 3;
+        if (du <= 7) return 2;
+        if (du <= 14) return 1;
+        return 0;
+      }
+
+      function revenueBoost(rev) {
+        if (rev === "Direct") return 5;
+        if (rev === "Indirect") return 2;
+        return 0;
+      }
+
+      function taskScore(t, focus, hours) {
+        const w = weightsForFocus(focus);
+
+        const P = clamp(t.purpose, 1, 5);
+        const S = clamp(t.startEasy, 1, 5);
+        const C = clamp(t.connected, 1, 5);
+        const G = clamp(t.smallStep, 1, 5);
+        const F = clamp(t.friction, 1, 5);
+
+        const dp = deadlinePressure(t.deadline); // 0..5
+        const rb = revenueBoost(t.revenue); // 0..5
+        const blockedPenalty =
+          t.deps === "Blocked" ? 5 : t.deps === "Waiting" ? 3 : 0;
+
+        const lowHoursPenalty = hours <= 2 && (G <= 2 || S <= 2) ? 0.6 : 0;
+
+        const score =
+          P * w.purpose +
+          S * w.startEasy +
+          C * w.connected +
+          G * w.smallStep -
+          F * w.friction +
+          dp * w.deadline +
+          (rb / 5) * w.revenue -
+          (blockedPenalty / 5) * w.blocked -
+          lowHoursPenalty;
+
+        return Math.round(score * 100) / 100;
+      }
+
+      function bucketFromScore(score) {
+        if (score >= 16) return "Do Now";
+        if (score >= 13) return "Do Next";
+        if (score >= 10) return "Defer";
+        return "Restructure / Drop";
+      }
+
+      function scoreLabel(score) {
+        if (score >= 16) return { txt: "High", cls: "good" };
+        if (score >= 13) return { txt: "Medium", cls: "warn" };
+        if (score >= 10) return { txt: "Low", cls: "info" };
+        return { txt: "Drop", cls: "bad" };
+      }
+
+      // ---------------- Picking today's plan ----------------
+      function pickTodaysTop(openTasks, focus, hours) {
+        const scored = openTasks
+          .map((t) => ({ t, score: taskScore(t, focus, hours) }))
+          .sort((a, b) => b.score - a.score);
+
+        const forced = scored
+          .filter((x) => daysUntil(x.t.deadline) <= 1 && x.t.deps !== "Blocked")
+          .slice(0, 2);
+
+        const picked = [];
+        const pickedIds = new Set();
+        const add = (x) => {
+          if (!x) return;
+          if (pickedIds.has(x.t.id)) return;
+          picked.push(x);
+          pickedIds.add(x.t.id);
+        };
+        forced.forEach(add);
+
+        const mf = scored.filter(
+          (x) => x.t.type === "Market-facing" && x.t.deps !== "Blocked",
+        );
+        if (!picked.some((x) => x.t.type === "Market-facing") && mf.length)
+          add(mf[0]);
+
+        if (!picked.some((x) => x.t.project === "Duiverse"))
+          add(
+            scored.find(
+              (x) => x.t.project === "Duiverse" && x.t.deps !== "Blocked",
+            ),
+          );
+        if (!picked.some((x) => x.t.project === "AlocaSpace"))
+          add(
+            scored.find(
+              (x) => x.t.project === "AlocaSpace" && x.t.deps !== "Blocked",
+            ),
+          );
+
+        const cap = hours <= 2 ? 2 : hours <= 3 ? 3 : 4;
+        for (const x of scored) {
+          if (picked.length >= cap) break;
+          if (x.t.deps === "Blocked") continue;
+          add(x);
+        }
+
+        const doNow = [];
+        const doNext = [];
+        const defer = [];
+        const drop = [];
+
+        for (const x of scored) {
+          const b = bucketFromScore(x.score);
+          if (pickedIds.has(x.t.id)) {
+            if (x.score >= 15) doNow.push(x);
+            else doNext.push(x);
+          } else {
+            if (b === "Defer") defer.push(x);
+            else if (b === "Restructure / Drop") drop.push(x);
+            else defer.push(x);
+          }
+        }
+
+        doNow.sort((a, b) => b.score - a.score);
+        doNext.sort((a, b) => b.score - a.score);
+        defer.sort((a, b) => b.score - a.score);
+        drop.sort((a, b) => b.score - a.score);
+
+        while (doNow.length > 3) doNext.unshift(doNow.pop());
+        const maxNext = hours <= 3 ? 2 : 3;
+        while (doNext.length > maxNext) defer.unshift(doNext.pop());
+
+        return { doNow, doNext, defer, drop };
+      }
+
+      // ---------------- UI wiring ----------------
+      const els = {
+        title: document.getElementById("title"),
+        desc: document.getElementById("desc"),
+        project: document.getElementById("project"),
+        type: document.getElementById("type"),
+        deadline: document.getElementById("deadline"),
+        deps: document.getElementById("deps"),
+        purpose: document.getElementById("purpose"),
+        startEasy: document.getElementById("startEasy"),
+        connected: document.getElementById("connected"),
+        smallStep: document.getElementById("smallStep"),
+        friction: document.getElementById("friction"),
+        revenue: document.getElementById("revenue"),
+        saveBtn: document.getElementById("saveBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        planBtn: document.getElementById("planBtn"),
+        wipeBtn: document.getElementById("wipeBtn"),
+        focus: document.getElementById("focus"),
+        hours: document.getElementById("hours"),
+        list: document.getElementById("list"),
+        plan: document.getElementById("plan"),
+        filterProject: document.getElementById("filterProject"),
+        filterStatus: document.getElementById("filterStatus"),
+        countAll: document.getElementById("countAll"),
+        countMF: document.getElementById("countMF"),
+        countDue: document.getElementById("countDue"),
+        kpiTop: document.getElementById("kpiTop"),
+        kpiDrop: document.getElementById("kpiDrop"),
+      };
+
+      let editingId = null;
+
+      function resetForm() {
+        editingId = null;
+        els.title.value = "";
+        els.desc.value = "";
+        els.project.value = "AlocaSpace";
+        els.type.value = "Market-facing";
+        els.deadline.value = "";
+        els.deps.value = "None";
+        els.purpose.value = "3";
+        els.startEasy.value = "4";
+        els.connected.value = "4";
+        els.smallStep.value = "4";
+        els.friction.value = "2";
+        els.revenue.value = "Indirect";
+        els.saveBtn.textContent = "Save Task";
+      }
+
+      function readForm() {
+        const title = (els.title.value || "").trim();
+        if (!title) return null;
+
+        return {
+          title,
+          desc: (els.desc.value || "").trim(),
+          project: els.project.value,
+          type: els.type.value,
+          deadline: els.deadline.value || "",
+          deps: els.deps.value,
+          purpose: Number(els.purpose.value),
+          startEasy: Number(els.startEasy.value),
+          connected: Number(els.connected.value),
+          smallStep: Number(els.smallStep.value),
+          friction: Number(els.friction.value),
+          revenue: els.revenue.value,
+        };
+      }
+
+      els.saveBtn.addEventListener("click", () => {
+        const data = readForm();
+        if (!data) {
+          alert("Add a title. Keep it specific.");
+          return;
+        }
+        const now = Date.now();
+        if (editingId) {
+          const idx = tasks.findIndex((t) => t.id === editingId);
+          if (idx >= 0) tasks[idx] = { ...tasks[idx], ...data, updatedAt: now };
+        } else {
+          tasks.unshift({
+            id: uid(),
+            ...data,
+            status: "Open",
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+        save();
+        resetForm();
+      });
+
+      els.resetBtn.addEventListener("click", resetForm);
+
+      els.wipeBtn.addEventListener("click", () => {
+        if (!confirm("Wipe everything? This cannot be undone.")) return;
+        tasks = [];
+        localStorage.removeItem(KEY);
+        render();
+        resetForm();
+      });
+
+      els.planBtn.addEventListener("click", () => renderPlan(true));
+      els.filterProject.addEventListener("change", render);
+      els.filterStatus.addEventListener("change", render);
+      els.focus.addEventListener("change", () => renderPlan(false));
+      els.hours.addEventListener("change", () => renderPlan(false));
+
+      // ---------------- Rendering ----------------
+      function fmtDeadline(d) {
+        if (!d) return "No deadline";
+        const du = daysUntil(d);
+        if (du === 0) return "Due today";
+        if (du === 1) return "Due tomorrow";
+        if (du < 0) return "Overdue";
+        if (du <= 7) return `Due in ${du}d`;
+        return `Due in ${du}d`;
+      }
+
+      function renderCounters() {
+        const open = tasks.filter((t) => t.status === "Open");
+        const mf = open.filter((t) => t.type === "Market-facing");
+        const dueSoon = open.filter((t) => daysUntil(t.deadline) <= 3).length;
+
+        els.countAll.textContent = String(tasks.length);
+        els.countMF.textContent = String(mf.length);
+        els.countDue.textContent = String(dueSoon);
+      }
+
+      function filteredTasks() {
+        const p = els.filterProject.value;
+        const s = els.filterStatus.value;
+        return tasks.filter((t) => {
+          const okP = p === "All" ? true : t.project === p;
+          const okS = s === "All" ? true : t.status === s;
+          return okP && okS;
+        });
+      }
+
+      function renderList() {
+        const list = filteredTasks();
+        const focus = els.focus.value;
+        const hours = Number(els.hours.value);
+
+        if (!list.length) {
+          els.list.innerHTML = `<div class="small">No tasks here. Add tasks on the left.</div>`;
+          return;
+        }
+
+        els.list.innerHTML = list
+          .map((t) => {
+            const score =
+              t.status === "Open" ? taskScore(t, focus, hours) : null;
+            const sLab = score != null ? scoreLabel(score) : null;
+
+            const due = fmtDeadline(t.deadline);
+            const dueClass =
+              t.deadline && daysUntil(t.deadline) <= 1
+                ? "bad"
+                : t.deadline && daysUntil(t.deadline) <= 3
+                  ? "warn"
+                  : "info";
+
+            const statusTag =
+              t.status === "Done"
+                ? `<span class="tag good">Done</span>`
+                : t.status === "Dropped"
+                  ? `<span class="tag bad">Dropped</span>`
+                  : `<span class="tag info">Open</span>`;
+
+            const scoreTag =
+              score != null
+                ? `<span class="tag ${sLab.cls}">Score ${score} (${sLab.txt})</span>`
+                : "";
+
+            const depTag =
+              t.deps === "Blocked"
+                ? `<span class="tag bad">Blocked</span>`
+                : t.deps === "Waiting"
+                  ? `<span class="tag warn">Waiting</span>`
+                  : `<span class="tag">No deps</span>`;
+
+            const revTag =
+              t.revenue === "Direct"
+                ? `<span class="tag good">Revenue: Direct</span>`
+                : t.revenue === "Indirect"
+                  ? `<span class="tag warn">Revenue: Indirect</span>`
+                  : `<span class="tag">Revenue: None</span>`;
+
+            return `
+            <div class="task">
+              <div class="head">
+                <div>
+                  <div class="title">${escapeHtml(t.title)}</div>
+                  <div class="meta">
+                    ${statusTag}
+                    <span class="tag">${escapeHtml(t.project)}</span>
+                    <span class="tag">${escapeHtml(t.type)}</span>
+                    ${revTag}
+                    ${depTag}
+                    <span class="tag ${dueClass}">${escapeHtml(due)}</span>
+                    ${scoreTag}
+                    <span class="tag">Purpose ${t.purpose}</span>
+                    <span class="tag">Start ${t.startEasy}</span>
+                    <span class="tag">Connected ${t.connected}</span>
+                    <span class="tag">30-min step ${t.smallStep}</span>
+                    <span class="tag">Heavy ${t.friction}</span>
+                  </div>
+                </div>
+              </div>
+              ${t.desc ? `<div class="desc">${escapeHtml(t.desc)}</div>` : ""}
+              <div class="actions">
+                <button class="secondary" onclick="editTask('${t.id}')">Edit</button>
+                ${
+                  t.status === "Open"
+                    ? `<button onclick="markDone('${t.id}')">Mark Done</button>`
+                    : `<button class="secondary" onclick="reopenTask('${t.id}')">Reopen</button>`
+                }
+                ${
+                  t.status === "Dropped"
+                    ? `<button class="secondary" onclick="deleteTask('${t.id}')">Delete</button>`
+                    : `<button class="danger" onclick="dropTask('${t.id}')">Drop</button>`
+                }
+              </div>
+            </div>
+          `;
+          })
+          .join("");
+      }
+
+      function bucketHtml(title, hint, items) {
+        if (!items.length) {
+          return `
+            <div class="bucket">
+              <h3>${escapeHtml(title)}</h3>
+              <p class="hint">${escapeHtml(hint)}</p>
+              <div class="small">Nothing here.</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="bucket">
+            <h3>${escapeHtml(title)}</h3>
+            <p class="hint">${escapeHtml(hint)}</p>
+            <div class="items">
+              ${items.map((x) => miniHtml(x.t, x.score)).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function miniHtml(t, score) {
+        const sLab = scoreLabel(score);
+        const due = fmtDeadline(t.deadline);
+        const dueClass =
+          t.deadline && daysUntil(t.deadline) <= 1
+            ? "bad"
+            : t.deadline && daysUntil(t.deadline) <= 3
+              ? "warn"
+              : "info";
+        const depTag =
+          t.deps === "Blocked"
+            ? `<span class="tag bad">Blocked</span>`
+            : t.deps === "Waiting"
+              ? `<span class="tag warn">Waiting</span>`
+              : `<span class="tag">No deps</span>`;
+        const revTag =
+          t.revenue === "Direct"
+            ? `<span class="tag good">Direct $$</span>`
+            : t.revenue === "Indirect"
+              ? `<span class="tag warn">Indirect $$</span>`
+              : `<span class="tag">No $$</span>`;
+
+        return `
+          <div class="mini">
+            <div class="t">${escapeHtml(t.title)}</div>
+            <div class="m">
+              <span class="tag ${sLab.cls}">Score ${score}</span>
+              <span class="tag">${escapeHtml(t.project)}</span>
+              <span class="tag">${escapeHtml(t.type)}</span>
+              ${revTag}
+              ${depTag}
+              <span class="tag ${dueClass}">${escapeHtml(due)}</span>
+              <span class="tag">Heavy ${t.friction}</span>
+              <span class="tag">30-min step ${t.smallStep}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderPlan(forceMessageIfEmpty) {
+        const open = tasks.filter((t) => t.status === "Open");
+        const focus = els.focus.value;
+        const hours = Number(els.hours.value);
+
+        if (!open.length) {
+          if (forceMessageIfEmpty) {
+            els.plan.innerHTML = `<div class="small">No open tasks yet. Add tasks first.</div>`;
+          }
+          els.kpiTop.textContent = "0";
+          els.kpiDrop.textContent = "0";
+          return;
+        }
+
+        const plan = pickTodaysTop(open, focus, hours);
+        els.kpiTop.textContent = String(plan.doNow.length + plan.doNext.length);
+        els.kpiDrop.textContent = String(plan.drop.length);
+
+        els.plan.innerHTML = `
+          ${bucketHtml("Do Now", "Highest likelihood of real progress today. Do these first.", plan.doNow)}
+          ${bucketHtml("Do Next", "Only after Do Now is finished.", plan.doNext)}
+          ${bucketHtml("Defer", "Not today. Either waiting, or not the right shape yet.", plan.defer.slice(0, 6))}
+          ${bucketHtml("Not-to-do", "Drop, or rewrite into a smaller/easier first step.", plan.drop.slice(0, 6))}
+          <div class="small" style="margin-top:6px;">
+            Mode: <b>${escapeHtml(focus)}</b> · Capacity: <b>${hours}h</b>
+          </div>
+        `;
+      }
+
+      function render() {
+        renderCounters();
+        renderList();
+        renderPlan(false);
+      }
+
+      // ---------------- Task actions (global for onclick) ----------------
+      window.editTask = (id) => {
+        const t = tasks.find((x) => x.id === id);
+        if (!t) return;
+        editingId = id;
+        els.title.value = t.title;
+        els.desc.value = t.desc || "";
+        els.project.value = t.project;
+        els.type.value = t.type;
+        els.deadline.value = t.deadline || "";
+        els.deps.value = t.deps || "None";
+        els.purpose.value = String(t.purpose);
+        els.startEasy.value = String(t.startEasy);
+        els.connected.value = String(t.connected);
+        els.smallStep.value = String(t.smallStep);
+        els.friction.value = String(t.friction);
+        els.revenue.value = t.revenue || "Indirect";
+        els.saveBtn.textContent = "Update Task";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.markDone = (id) => {
+        const t = tasks.find((x) => x.id === id);
+        if (!t) return;
+        t.status = "Done";
+        t.updatedAt = Date.now();
+        save();
+      };
+
+      window.reopenTask = (id) => {
+        const t = tasks.find((x) => x.id === id);
+        if (!t) return;
+        t.status = "Open";
+        t.updatedAt = Date.now();
+        save();
+      };
+
+      window.dropTask = (id) => {
+        const t = tasks.find((x) => x.id === id);
+        if (!t) return;
+        t.status = "Dropped";
+        t.updatedAt = Date.now();
+        save();
+      };
+
+      window.deleteTask = (id) => {
+        tasks = tasks.filter((x) => x.id !== id);
+        save();
+      };
+
+      resetForm();
+      render();
+    </script>
+  </body>
+</html>
